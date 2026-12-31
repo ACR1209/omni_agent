@@ -89,7 +89,7 @@ RSpec.describe OmniAgent::Providers::Ollama do
     client_instance = instance_double(OpenAI::Client, chat: chat)
     allow(OpenAI::Client).to receive(:new).and_return(client_instance)
     expect(completions).to receive(:stream)
-      .with(model: "llama3.1", messages: messages)
+      .with(model: "llama3.1", messages: messages, stream_options: { include_usage: true })
       .and_return(chat_stream)
 
     events = []

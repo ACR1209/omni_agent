@@ -344,6 +344,7 @@ module OmniAgent
       filtered_tools = tool_filter(tools: available_tools, agent_tags: self.class.tags)
       max_iterations = OmniAgent.configuration.max_tool_iterations
       iterations = 0
+      total_usage = nil
 
       loop do
         iterations += 1
@@ -354,6 +355,8 @@ module OmniAgent
         end
 
         response = provider.chat(messages: messages, tools: filtered_tools, stream: stream, **chat_options)
+        total_usage = add_usage(total_usage, response.usage)
+        response.with_usage(total_usage)
 
         if response.content && !response.tool_calls?
           messages << { role: "assistant", content: response.content }
@@ -541,6 +544,12 @@ module OmniAgent
     def default_model_for(provider_name)
       config = OmniAgent.configuration
       config.default_model if provider_name.to_s == config.default_provider.to_s
+    end
+
+    def add_usage(total, usage)
+      return total || usage if total.nil? || usage.nil?
+
+      total.merge(usage) { |_key, sum, count| sum + count }
     end
 
     def resolve_provider(name, model)
