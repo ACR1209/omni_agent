@@ -66,4 +66,17 @@ OmniAgent::Providers.registry
 #    }
 ```
 
+Add your own provider, a subclass of `OmniAgent::Providers::Base` that implements `chat`, and use it like the built-in ones:
+
+```ruby
+# config/initializers/omni_agent.rb
+require Rails.root.join("lib/my_provider")
+
+OmniAgent::Providers.registry[:my_provider] = MyProvider
+```
+
+```ruby
+provider :my_provider, model: "my-model"
+```
+
 See [Supported Providers](/docs/supported-providers) for provider-specific setup. The `:mock` provider is useful for tests — it returns a canned response without making network calls.
