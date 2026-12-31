@@ -273,7 +273,7 @@ Judge provider resolution order: explicit `provider:` kwarg on `judge` → `Omni
 
 ### Caching
 
-Eval runs are cached by default, keyed on `(agent class, run_alias, input, context)`. Re-running the same case (e.g. iterating on assertions) replays the cached output instead of calling the provider again, saving tokens. Configure or disable it:
+Eval runs are cached by default, keyed on the case (agent, `run_alias`, input, context), the provider, model and options, and the files under `app/agents`. Re-running the same case (e.g. iterating on assertions) replays the cached output instead of calling the provider again, saving tokens. Configure or disable it:
 
 ```ruby
 OmniAgent.configure do |config|

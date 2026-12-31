@@ -7,7 +7,7 @@ module OmniAgent
         agent = agent_class.new
 
         cache_key = Cache.key_for(
-          agent_class: agent_class,
+          agent: agent,
           run_alias: eval_case.configured_run_alias,
           input: eval_case.configured_input,
           context: eval_case.configured_context
