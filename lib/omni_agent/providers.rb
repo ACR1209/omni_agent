@@ -1,8 +1,9 @@
 
 module OmniAgent
   module Providers
+    # Add your own provider with `registry[:name] = MyProvider`.
     def self.registry
-      {
+      @registry ||= {
         openai: OmniAgent::Providers::OpenAI,
         ollama: OmniAgent::Providers::Ollama,
         mock: OmniAgent::Providers::Mock,
