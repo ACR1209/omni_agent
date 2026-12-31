@@ -1,5 +1,6 @@
 require_relative "../../spec_helper"
 require "active_support"
+require "webmock/rspec"
 require_relative "../../../lib/omni_agent"
 require_relative "../../../lib/omni_agent/providers/base"
 require_relative "../../../lib/omni_agent/providers/response"
@@ -217,7 +218,7 @@ RSpec.describe OmniAgent::Providers::OpenAI do
         .with(api_key: "token")
         .and_return(client_instance)
       expect(completions).to receive(:stream)
-        .with(model: "gpt-test", messages: messages)
+        .with(model: "gpt-test", messages: messages, stream_options: { include_usage: true })
         .and_return(chat_stream)
 
       events = []
@@ -262,6 +263,51 @@ RSpec.describe OmniAgent::Providers::OpenAI do
 
       expect(events.map(&:text)).to eq([ "Hi" ])
       expect(result.tool_calls).to eq([ { id: "call_1", name: "GetWeather", arguments: { "city" => "Paris" } } ])
+    end
+  end
+
+  # Through the real openai gem, so a change in its response objects shows up here.
+  describe "token usage" do
+    let(:url) { "https://api.openai.com/v1/chat/completions" }
+    let(:messages) { [ { role: "user", content: "Hello" } ] }
+    let(:usage) { { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 } }
+    let(:provider) { described_class.new(api_key: "token", model: "gpt-test") }
+
+    def completion(**fields)
+      { id: "c1", object: "chat.completion", created: 1, model: "gpt-test" }.merge(fields)
+    end
+
+    it "reports the tokens of a completion" do
+      body = completion(usage: usage, choices: [ { index: 0, finish_reason: "stop", message: { role: "assistant", content: "Hi" } } ])
+      WebMock.stub_request(:post, url).to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: body.to_json)
+
+      expect(provider.chat(messages: messages).usage).to eq(input_tokens: 12, output_tokens: 3, total_tokens: 15)
+    end
+
+    it "reports the tokens of a streamed completion, which OpenAI only sends when asked" do
+      chunks = [
+        completion(object: "chat.completion.chunk", choices: [ { index: 0, delta: { role: "assistant", content: "Hi" }, finish_reason: nil } ]),
+        completion(object: "chat.completion.chunk", choices: [ { index: 0, delta: {}, finish_reason: "stop" } ]),
+        completion(object: "chat.completion.chunk", choices: [], usage: usage)
+      ]
+      request = WebMock.stub_request(:post, url)
+        .with(body: hash_including(stream_options: { include_usage: true }))
+        .to_return(status: 200, headers: { "Content-Type" => "text/event-stream" },
+                   body: chunks.map { |chunk| "data: #{chunk.to_json}\n\n" }.join + "data: [DONE]\n\n")
+
+      events = []
+      result = provider.chat(messages: messages, stream: ->(event) { events << event })
+
+      expect(request).to have_been_requested
+      expect(events.map(&:text)).to eq([ "Hi" ])
+      expect(result.usage).to eq(input_tokens: 12, output_tokens: 3, total_tokens: 15)
+    end
+
+    it "is nil when the server leaves usage out" do
+      body = completion(choices: [ { index: 0, finish_reason: "stop", message: { role: "assistant", content: "Hi" } } ])
+      WebMock.stub_request(:post, url).to_return(status: 200, headers: { "Content-Type" => "application/json" }, body: body.to_json)
+
+      expect(provider.chat(messages: messages).usage).to be_nil
     end
   end
 

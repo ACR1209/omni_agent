@@ -50,6 +50,17 @@ The simplest way to run an agent is `.new.run(input)`:
 ResearchAgent.new.run("Hello!")
 ```
 
+## Token Usage
+
+`response.usage` holds the tokens of the whole run, adding up every provider call made along the way:
+
+```ruby
+ResearchAgent.new.run("Hello!").usage
+# => { input_tokens: 940, output_tokens: 110, total_tokens: 1050 }
+```
+
+It is `nil` when the provider doesn't report usage (e.g. `:mock`). Agents called through [`delegate_to`](./delegation) run separately and are not included.
+
 ## Scoped Instances with `with`
 
 Use the class-level `with` helper to build a pre-configured instance without mutating the class itself:

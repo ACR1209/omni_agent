@@ -104,6 +104,44 @@ RSpec.describe OmniAgent::Agent do
     end
   end
 
+  describe "token usage" do
+    def agent_answering(*responses)
+      queue = responses.dup
+      provider = Class.new { define_method(:chat) { |**| queue.shift } }.new
+      Class.new(described_class).new(provider_override: :test_provider).tap do |agent|
+        agent.instance_variable_set(:@provider, provider)
+      end
+    end
+
+    def response(content, usage:, tool_calls: [])
+      OmniAgent::Providers::Response.new(content: content, usage: usage, tool_calls: tool_calls)
+    end
+
+    let(:tool_call) { { id: "1", name: "Missing", arguments: {} } }
+
+    it "adds up every provider call in the run" do
+      agent = agent_answering(
+        response(nil, usage: { input_tokens: 900, output_tokens: 100, total_tokens: 1000 }, tool_calls: [ tool_call ]),
+        response("done", usage: { input_tokens: 40, output_tokens: 10, total_tokens: 50 })
+      )
+
+      expect(agent.run("hi").usage).to eq(input_tokens: 940, output_tokens: 110, total_tokens: 1050)
+    end
+
+    it "keeps the usage of earlier calls when the last one doesn't report any" do
+      agent = agent_answering(
+        response(nil, usage: { input_tokens: 9, output_tokens: 1, total_tokens: 10 }, tool_calls: [ tool_call ]),
+        response("done", usage: nil)
+      )
+
+      expect(agent.run("hi").usage).to eq(input_tokens: 9, output_tokens: 1, total_tokens: 10)
+    end
+
+    it "is nil when the provider doesn't report usage" do
+      expect(agent_answering(response("done", usage: nil)).run("hi").usage).to be_nil
+    end
+  end
+
   it "resolves a registered provider by name" do
     OmniAgent.configure { |config| config.default_provider = :test_provider }
     agent_class = Class.new(described_class)

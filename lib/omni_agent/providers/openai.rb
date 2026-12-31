@@ -103,6 +103,7 @@ module OmniAgent
       private
 
       def stream_chat(payload:, stream:)
+        payload = { stream_options: { include_usage: true } }.merge(payload)
         chat_stream = with_retries { client.chat.completions.stream(**payload) }
 
         chat_stream.each do |event|
@@ -164,8 +165,20 @@ module OmniAgent
           content: content,
           raw_response: provider_raw_response,
           raw_request: raw_request,
-          tool_calls: tool_calls
+          tool_calls: tool_calls,
+          usage: parse_usage(raw_response.respond_to?(:usage) ? raw_response.usage : provider_raw_response["usage"])
         )
+      end
+
+      def parse_usage(usage)
+        return if usage.nil?
+
+        usage = usage.to_h.transform_keys(&:to_sym)
+        {
+          input_tokens: usage[:prompt_tokens].to_i,
+          output_tokens: usage[:completion_tokens].to_i,
+          total_tokens: usage[:total_tokens].to_i
+        }
       end
     end
   end
