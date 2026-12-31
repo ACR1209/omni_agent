@@ -17,8 +17,8 @@ RSpec.describe OmniAgent::Configuration do
       expect(OmniAgent.configuration.default_provider).to eq(:openai)
     end
 
-    it "uses gpt-4o-mini as the default model" do
-      expect(OmniAgent.configuration.default_model).to eq("gpt-4o-mini")
+    it "leaves the default model unset so it falls back to the provider's default" do
+      expect(OmniAgent.configuration.default_model).to be_nil
     end
 
     it "leaves the embedding provider and model unset so they fall back to the provider defaults" do

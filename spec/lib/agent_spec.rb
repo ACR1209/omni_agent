@@ -66,6 +66,44 @@ RSpec.describe OmniAgent::Agent do
     expect(agent.provider.model).to eq("gpt-from-use-model")
   end
 
+  describe "OmniAgent.configuration.default_model" do
+    let(:other_provider_class) { Class.new(provider_class) }
+
+    before do
+      allow(OmniAgent::Providers).to receive(:registry)
+        .and_return(test_provider: provider_class, other_provider: other_provider_class)
+
+      OmniAgent.configure do |config|
+        config.default_provider = :test_provider
+        config.default_model = "gpt-configured"
+      end
+    end
+
+    it "is used when neither the agent nor the caller sets a model" do
+      expect(Class.new(described_class).new.provider.model).to eq("gpt-configured")
+    end
+
+    it "is used when the agent names the default provider without a model" do
+      agent_class = Class.new(described_class) { provider "test_provider" }
+
+      expect(agent_class.new.provider.model).to eq("gpt-configured")
+    end
+
+    it "loses to the agent's model and to model_override" do
+      agent_class = Class.new(described_class) { use_model "gpt-agent" }
+
+      expect(agent_class.new.provider.model).to eq("gpt-agent")
+      expect(agent_class.new(model_override: "gpt-override").provider.model).to eq("gpt-override")
+    end
+
+    it "is not sent to a different provider, which wouldn't know the model" do
+      agent_class = Class.new(described_class) { provider :other_provider }
+
+      expect(agent_class.new.provider.model).to be_nil
+      expect(Class.new(described_class).new(provider_override: :other_provider).provider.model).to be_nil
+    end
+  end
+
   it "resolves a registered provider by name" do
     OmniAgent.configure { |config| config.default_provider = :test_provider }
     agent_class = Class.new(described_class)
