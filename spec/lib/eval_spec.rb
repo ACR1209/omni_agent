@@ -319,6 +319,71 @@ RSpec.describe OmniAgent::Eval do
     end
   end
 
+  describe "cache invalidation" do
+    around do |example|
+      Dir.mktmpdir do |dir|
+        @app_root = Pathname(dir)
+        FileUtils.mkdir_p(@app_root.join("app/agents/probe_agent"))
+        OmniAgent.configuration.eval_cache_enabled = true
+        OmniAgent.configuration.eval_cache_path = File.join(dir, "eval_cache.json")
+        example.run
+      end
+    end
+
+    before do
+      root = @app_root
+      stub_const("Rails", Module.new { define_singleton_method(:root) { root } })
+      EvalSpecCountingProvider::CALL_COUNTS.clear
+      allow(OmniAgent::Providers).to receive(:registry).and_return(counting: EvalSpecCountingProvider)
+      stub_const("ProbeAgent", Class.new(OmniAgent::Agent) { provider :counting, model: "model-1" })
+    end
+
+    def run_eval
+      Class.new(OmniAgent::Eval) do
+        agent ProbeAgent
+        eval_case("only") { input "Say something" }
+      end.run_all
+    end
+
+    def provider_calls
+      EvalSpecCountingProvider::CALL_COUNTS[:count]
+    end
+
+    it "replays the cached answer when nothing about the agent changed" do
+      2.times { run_eval }
+
+      expect(provider_calls).to eq(1)
+    end
+
+    it "calls the provider again after the model changes" do
+      run_eval
+      ProbeAgent.provider :counting, model: "model-2"
+      run_eval
+
+      expect(provider_calls).to eq(2)
+    end
+
+    it "calls the provider again after the options change" do
+      run_eval
+      ProbeAgent.options temperature: 0
+      run_eval
+
+      expect(provider_calls).to eq(2)
+    end
+
+    it "calls the provider again after a prompt or tool under app/agents is edited" do
+      prompt = @app_root.join("app/agents/probe_agent/prompt.md.erb")
+      prompt.write("Be nice")
+      run_eval
+      prompt.write("Be rude")
+      run_eval
+      @app_root.join("app/agents/probe_agent/tool.rb").write("# new tool")
+      run_eval
+
+      expect(provider_calls).to eq(3)
+    end
+  end
+
   describe ".golden_set" do
     it "generates one case per row in the dataset file" do
       eval_class = Class.new(OmniAgent::Eval) do

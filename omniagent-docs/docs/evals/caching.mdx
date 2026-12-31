@@ -4,7 +4,16 @@ sidebar_position: 4
 
 # Caching
 
-Eval runs are cached by default, keyed on `(agent class, run_alias, input, context)`, and stored as JSON at `OmniAgent.configuration.eval_cache_path` (default `tmp/omni_agent_eval_cache.json`). Re-running the same case — e.g. while iterating on assertions — replays the cached output instead of calling the provider again, so you don't spend tokens testing the same case twice.
+Eval runs are cached by default, and stored as JSON at `OmniAgent.configuration.eval_cache_path` (default `tmp/omni_agent_eval_cache.json`). Re-running the same case — e.g. while iterating on assertions — replays the cached output instead of calling the provider again, so you don't spend tokens testing the same case twice.
+
+An answer is replayed only while everything that shaped it stays the same:
+
+* the case's agent, `run_alias`, input and context
+* the provider, model and `options`, plus `default_provider` and `default_model`
+* every file under `app/agents` (prompts, tools and agents), so editing any agent re-runs all cases
+* the OmniAgent version
+
+Changes outside `app/agents`, such as a service or database record a tool reads, are not noticed. Use `--fresh` after those.
 
 ```ruby
 OmniAgent.configure do |config|

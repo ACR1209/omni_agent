@@ -17,14 +17,31 @@ module OmniAgent
         result
       end
 
-      def self.key_for(agent_class:, run_alias:, input:, context:)
+      def self.key_for(agent:, run_alias:, input:, context:)
+        config = OmniAgent.configuration
+
         Digest::SHA256.hexdigest(JSON.generate(
-          agent: agent_class.name,
+          agent: agent.class.name,
           run_alias: run_alias,
           input: input,
-          context: context
+          context: context,
+          provider: agent.provider.class.name,
+          model: agent.provider.model,
+          options: agent.class.configured_model_options,
+          defaults: [ config.default_provider, config.default_model ],
+          gem_version: OmniAgent::VERSION,
+          sources: sources_digest
         ))
       end
+
+      def self.sources_digest
+        return unless defined?(Rails) && Rails.respond_to?(:root) && Rails.root
+
+        root = Rails.root.join("app", "agents").to_s
+        files = Dir.glob("**/*", base: root).sort.select { |path| File.file?(File.join(root, path)) }
+        Digest::SHA256.hexdigest(files.map { |path| "#{path}:#{Digest::SHA256.file(File.join(root, path)).hexdigest}" }.join("\n"))
+      end
+      private_class_method :sources_digest
 
       def self.clear!
         File.delete(path) if File.exist?(path)
