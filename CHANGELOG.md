@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1](https://github.com/ACR1209/omni_agent/compare/omni_agent/v0.2.0...omni_agent/v0.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **agent:** report the token usage of the whole run ([d243be2](https://github.com/ACR1209/omni_agent/commit/d243be23db67f19ac96fe4e9dee5189b7a160b67))
+* **agent:** use config.default_model ([6d92059](https://github.com/ACR1209/omni_agent/commit/6d920594ab640cdfc8a296e236d75d583c7a4876))
+* **eval:** stop replaying cached answers after the agent changes ([9b4d0e9](https://github.com/ACR1209/omni_agent/commit/9b4d0e952116432317b07dd743ac49112dcfe916))
+* **providers:** keep custom providers added to the registry ([cb300ac](https://github.com/ACR1209/omni_agent/commit/cb300acaaf7731a99ac129b5a26ba7da8e0fd95c))
+
 ## [0.2.0](https://github.com/ACR1209/omni_agent/compare/omni_agent/v0.1.11...omni_agent/v0.2.0) (2026-10-29)
 
 
