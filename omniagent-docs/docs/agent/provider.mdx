@@ -15,7 +15,7 @@ Use `provider` when you want to change the provider and optionally specify a mod
 provider :openai, model: 'gpt-5.4'
 ```
 
-You can also change only the provider and let it use that provider's default model:
+You can also change only the provider. It then uses that provider's default model, or `default_model` if it is also your `default_provider`:
 
 ```ruby
 provider :openai

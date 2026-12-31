@@ -12,7 +12,7 @@ module OmniAgent
 
           # Agents
           # config.default_provider = :openai          # :openai, :ollama, :mock
-          # config.default_model = "gpt-4o-mini"
+          # config.default_model = nil                 # for default_provider; nil uses the provider's default model
           # config.max_tool_iterations = 10
           # config.max_delegation_depth = 5
 

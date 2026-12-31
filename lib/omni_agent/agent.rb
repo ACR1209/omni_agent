@@ -309,7 +309,7 @@ module OmniAgent
 
     def initialize(provider_override: nil, model_override: nil, options_override: {}, context_override: {})
       target_provider_name = provider_override || self.class.configured_provider_name || OmniAgent.configuration.default_provider
-      target_model = model_override || self.class.configured_provider_options[:model]
+      target_model = model_override || self.class.configured_provider_options[:model] || default_model_for(target_provider_name)
       @chat_options = self.class.configured_model_options.merge(options_override)
       @provider = resolve_provider(target_provider_name, target_model)
       @default_context = context_override || {}
@@ -536,6 +536,11 @@ module OmniAgent
       return computed_message if fallback_input.nil?
 
       fallback_input
+    end
+
+    def default_model_for(provider_name)
+      config = OmniAgent.configuration
+      config.default_model if provider_name.to_s == config.default_provider.to_s
     end
 
     def resolve_provider(name, model)

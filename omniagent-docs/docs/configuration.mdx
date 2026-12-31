@@ -13,7 +13,7 @@ Omni Agent ships with sensible defaults but lets you configure global behavior t
 ```ruby
 OmniAgent.configure do |config|
   config.default_provider = :openai
-  config.default_model = "gpt-4o-mini"
+  config.default_model = nil
   config.max_retries = 3
   config.retry_base_delay = 0.5
   config.max_tool_iterations = 10
@@ -28,7 +28,7 @@ end
 ```
 
 * **`default_provider`**: The provider used by agents that don't declare their own via `provider` or `use_model`. Defaults to `:openai`.
-* **`default_model`**: The model used when an agent doesn't override it. Defaults to `"gpt-4o-mini"`.
+* **`default_model`**: The model used by agents that run on `default_provider` and don't set their own. Agents on any other provider use that provider's default. Defaults to `nil`, which uses the provider's default (`gpt-4o-mini` for OpenAI, `llama3.1` for Ollama).
 * **`max_retries`**: Max retry attempts for retryable provider errors (rate limits, timeouts, 5xx). Defaults to `3`.
 * **`retry_base_delay`**: Base delay in seconds for retry backoff. Delay doubles per attempt (exponential backoff). Defaults to `0.5`.
 * **`max_tool_iterations`**: Max number of tool-call round trips the agent loop will perform before giving up on a final response. Defaults to `10`.
